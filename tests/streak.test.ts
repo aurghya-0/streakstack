@@ -113,7 +113,20 @@ describe('computeStreakStats', () => {
       totalContributions: 0,
       firstDate: null,
       lastDate: null,
+      activeDays: 0,
+      averagePerDay: 0,
+      bestDay: null,
+      trackedDays: 0,
     });
+  });
+
+  it('reports active days, average output, and the best day', () => {
+    const stats = computeStreakStats(makeDays('2026-12-18', [1, 0, 6, 2, 3]));
+
+    expect(stats.activeDays).toBe(4);
+    expect(stats.trackedDays).toBe(5);
+    expect(stats.averagePerDay).toBeCloseTo(3);
+    expect(stats.bestDay).toEqual({ date: '2026-12-20', count: 6 });
   });
 
   it('treats gaps in the calendar as zero-contribution days', () => {

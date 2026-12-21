@@ -15,11 +15,16 @@ export const DEFAULT_LANGS_COUNT = 5;
 export const MIN_LANGS_COUNT = 1;
 export const MAX_LANGS_COUNT = 5;
 
+export const CARD_VARIANTS = ['combined', 'streak', 'languages'] as const;
+export type CardVariant = (typeof CARD_VARIANTS)[number];
+export const DEFAULT_VARIANT: CardVariant = 'combined';
+
 export interface WidgetOptions {
   username: string;
   themeName: ThemeName;
   theme: ResolvedTheme;
   langsCount: number;
+  variant: CardVariant;
 }
 
 const COLOR_PARAMS = ['bg', 'border', 'text', 'muted', 'accent'] as const;
@@ -35,6 +40,18 @@ function parseThemeName(raw: string | null): ThemeName {
     );
   }
   return value;
+}
+
+function parseVariant(raw: string | null): CardVariant {
+  const value = raw?.trim().toLowerCase() ?? '';
+  if (!value) return DEFAULT_VARIANT;
+  if (!(CARD_VARIANTS as readonly string[]).includes(value)) {
+    throw new WidgetError(
+      'invalid-option',
+      `Unknown variant "${raw?.trim()}". Available variants: ${CARD_VARIANTS.join(', ')}.`,
+    );
+  }
+  return value as CardVariant;
 }
 
 export function parseWidgetOptions(params: URLSearchParams): WidgetOptions {
@@ -55,6 +72,7 @@ export function parseWidgetOptions(params: URLSearchParams): WidgetOptions {
   }
 
   const themeName = parseThemeName(params.get('theme'));
+  const variant = parseVariant(params.get('variant'));
 
   const rawCount = params.get('langs_count')?.trim();
   let langsCount = DEFAULT_LANGS_COUNT;
@@ -95,5 +113,6 @@ export function parseWidgetOptions(params: URLSearchParams): WidgetOptions {
     themeName,
     theme,
     langsCount,
+    variant,
   };
 }

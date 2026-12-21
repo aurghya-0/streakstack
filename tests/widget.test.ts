@@ -169,6 +169,47 @@ describe('handleWidgetRequest', () => {
     ).toBe(true);
   });
 
+  it('only fetches the data a variant needs', async () => {
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const streakResponse = await handleWidgetRequest(
+      new URLSearchParams('username=octocat&variant=streak'),
+    );
+
+    expect(streakResponse.headers['X-Widget-Status']).toBe('ok');
+    expect(streakResponse.body).toContain('CODING STREAK');
+    expect(streakResponse.body).not.toContain('MOST USED LANGUAGES');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      'github.com/users/octocat/contributions',
+    );
+
+    fetchMock.mockClear();
+    const languagesResponse = await handleWidgetRequest(
+      new URLSearchParams('username=octocat&variant=languages'),
+    );
+
+    expect(languagesResponse.headers['X-Widget-Status']).toBe('ok');
+    expect(languagesResponse.body).toContain('MOST USED LANGUAGES');
+    expect(languagesResponse.body).not.toContain('CODING STREAK');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('returns an error SVG for an unknown variant', async () => {
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleWidgetRequest(
+      new URLSearchParams('username=octocat&variant=pie'),
+    );
+
+    expect(response.headers['X-Widget-Error']).toBe('invalid-option');
+    expect(response.body).toContain('Invalid widget option');
+    expect(response.body).toContain('Unknown variant');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('returns an error SVG for a missing username without fetching', async () => {
     const fetchMock = createFetchMock();
     vi.stubGlobal('fetch', fetchMock);

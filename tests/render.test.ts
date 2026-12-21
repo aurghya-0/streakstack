@@ -127,6 +127,71 @@ describe('renderWidget', () => {
     expect(svg).toContain('Sampled from 12 recent public repos');
   });
 
+  it('renders the streak-only variant with extra stats', () => {
+    const data = makeData();
+    const options = parseWidgetOptions(
+      new URLSearchParams('username=octocat&variant=streak'),
+    );
+    const svg = renderWidget(data, options);
+
+    expect(svg).toContain('CODING STREAK');
+    expect(svg).not.toContain('MOST USED LANGUAGES');
+    expect(svg).toContain('LONGEST STREAK');
+    expect(svg).toContain('TOTAL CONTRIBUTIONS');
+    expect(svg).toContain('ACTIVE DAYS');
+    expect(svg).toContain('BEST DAY');
+    expect(svg).toContain('52-WEEK OVERVIEW');
+    expect(svg).toContain('per active day');
+    expect(svg).toContain('Less');
+    expect(svg).toContain('More');
+    expect(renderToPng(svg).byteLength).toBeGreaterThan(5_000);
+  });
+
+  it('renders the languages-only variant with a donut chart', () => {
+    const data = makeData();
+    const options = parseWidgetOptions(
+      new URLSearchParams('username=octocat&variant=languages&langs_count=1'),
+    );
+    const svg = renderWidget(data, options);
+
+    expect(svg).toContain('MOST USED LANGUAGES');
+    expect(svg).not.toContain('CODING STREAK');
+    expect(svg).toContain('TypeScript');
+    expect(svg).toContain('70.0%');
+    expect(svg).toContain('of tracked bytes');
+    expect(svg).toContain('3 languages · 1000 B tracked');
+    // Top language plus the remaining languages as one "other" arc.
+    expect(svg.match(/stroke-dasharray/g)?.length).toBe(2);
+    expect(renderToPng(svg).byteLength).toBeGreaterThan(5_000);
+  });
+
+  it('renders empty states in every variant', () => {
+    const days: ContributionDay[] = [{ date: '2026-12-21', count: 0 }];
+    const data: WidgetData = {
+      username: 'newbie',
+      days,
+      streak: computeStreakStats(days),
+      languages: aggregateLanguages([], { reposScanned: 0 }),
+    };
+
+    const streakSvg = renderWidget(
+      data,
+      parseWidgetOptions(new URLSearchParams('username=newbie&variant=streak')),
+    );
+    expect(streakSvg).toContain('No active streak right now');
+    expect(streakSvg).toContain('No contributions yet');
+    expect(renderToPng(streakSvg).byteLength).toBeGreaterThan(5_000);
+
+    const languagesSvg = renderWidget(
+      data,
+      parseWidgetOptions(
+        new URLSearchParams('username=newbie&variant=languages'),
+      ),
+    );
+    expect(languagesSvg).toContain('No public language data yet');
+    expect(renderToPng(languagesSvg).byteLength).toBeGreaterThan(5_000);
+  });
+
   it('formats large totals with separators', () => {
     const days: ContributionDay[] = [
       { date: '2026-12-20', count: 1200 },

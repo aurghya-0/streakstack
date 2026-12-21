@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isWidgetError } from '../lib/errors';
 import {
   DEFAULT_LANGS_COUNT,
+  DEFAULT_VARIANT,
   parseWidgetOptions,
 } from '../lib/options';
 import { resolveTheme, THEMES, THEME_NAMES } from '../lib/themes';
@@ -29,6 +30,7 @@ describe('parseWidgetOptions', () => {
     expect(options.username).toBe('Octocat');
     expect(options.themeName).toBe('dark');
     expect(options.langsCount).toBe(DEFAULT_LANGS_COUNT);
+    expect(options.variant).toBe(DEFAULT_VARIANT);
     expect(options.theme.accent).toBe(THEMES.dark.accent);
   });
 
@@ -61,6 +63,15 @@ describe('parseWidgetOptions', () => {
     expectError('username=octocat&langs_count=6', 'invalid-option');
     expectError('username=octocat&langs_count=3.5', 'invalid-option');
     expectError('username=octocat&langs_count=three', 'invalid-option');
+  });
+
+  it('validates the card variant', () => {
+    expect(parse('username=octocat').variant).toBe('combined');
+    expect(parse('username=octocat&variant=streak').variant).toBe('streak');
+    expect(parse('username=octocat&variant=Languages').variant).toBe(
+      'languages',
+    );
+    expectError('username=octocat&variant=pie', 'invalid-option', /variant/);
   });
 
   it('normalizes custom colors and rejects invalid ones', () => {

@@ -15,7 +15,9 @@ No sign-up, no GitHub Action, no scheduled workflow. Just an image URL.
 
 ## Features
 
+- **Three card variants** — `combined` for both panels, `streak` for a full-width streak dashboard with active days, average output, best day, and a 52-week heatmap, `languages` for a donut chart and ranked language breakdown.
 - **One card instead of two** — streak stats and top languages side by side, sized `860×344`.
+- **README generator** at `/readme` — build a complete profile README in four styles (Minimal, Developer, Terminal, Showcase), each with the widget already embedded.
 - **8 themes** — `dark`, `github`, `tokyonight`, `dracula`, `radical`, `gruvbox`, `nord`, `light`, plus custom color overrides.
 - **Live playground** — the landing page previews the real endpoint, not a mockup, and generates the Markdown/HTML snippet for you.
 - **Friendly errors** — invalid input or missing users render as a readable SVG card (HTTP 200) so your README never shows a broken image.
@@ -37,6 +39,10 @@ Open the playground, type a username, pick a theme, and copy the snippet. The wi
 ```text
 GET /api/widget?username=leerob&theme=dark
 ```
+
+Want the whole profile README instead of just the card? Open
+[http://localhost:3000/readme](http://localhost:3000/readme) and pick one of the
+four styles.
 
 Production:
 
@@ -64,6 +70,18 @@ HTML:
 
 > GitHub caches remote images. If you change parameters, the old image can stick around for a while. Appending `&v=2` (or any ignored parameter) busts the cache.
 
+## Card variants
+
+Use `variant=` to pick a layout. The default `combined` card shows both panels; the focused variants trade one panel for more detail.
+
+**`variant=streak`** — active days, average per active day, best day, and a 52-week heatmap:
+
+![Streak variant](docs/preview-streak.png)
+
+**`variant=languages`** — a donut chart, ranked bars, language count, and tracked bytes:
+
+![Languages variant](docs/preview-languages.png)
+
 ## Query parameters
 
 | Parameter     | Default | Description |
@@ -71,6 +89,7 @@ HTML:
 | `username`    | —       | **Required.** GitHub login to display (public profiles only). |
 | `theme`       | `dark`  | `dark`, `github`, `tokyonight`, `dracula`, `radical`, `gruvbox`, `nord`, or `light`. |
 | `langs_count` | `5`     | Number of languages to show, 1–5. |
+| `variant`     | `combined` | `combined`, `streak`, or `languages`. Focused variants render a full-width card with extra stats. |
 | `accent`      | theme   | Accent color as a 3- or 6-digit hex value, with or without `#` (`fb923c`). |
 | `bg`          | theme   | Card background color. Borders, heatmap and text adapt for contrast. |
 | `border`      | theme   | Card border and divider color. |
@@ -107,6 +126,7 @@ A classic token with no scopes (or a fine-grained token with read-only public re
 - **Contributions** are parsed from `https://github.com/users/{username}/contributions`, then turned into current/longest streak and heatmap levels. A streak is only considered broken if a full day passed without a contribution, so a busy yesterday keeps today's streak alive until the day ends.
 - **Languages** are summed per language across public, non-fork repositories owned by the user, then ranked by bytes. Repositories with no detected language are skipped; when scanning is capped, the footer notes that the result is sampled.
 - **Caching** happens in memory per server instance (`contributions` 1 hour, `languages` 6 hours) plus HTTP caching: `Cache-Control: public, s-maxage=3600, stale-while-revalidate=86400`.
+- **Variants only fetch what they show** — a `streak` card skips the language API entirely, and a `languages` card skips the contribution calendar, so one rate-limited source never breaks the other card.
 - **Errors** return HTTP 200 with an SVG error card and `Cache-Control: no-store`, plus `X-Widget-Status: error` and `X-Widget-Error: <code>` headers for debugging.
 
 Language colors are generated from [GitHub Linguist](https://github.com/github-linguist/linguist)'s `languages.yml`; low-contrast colors are lightened against the card background.

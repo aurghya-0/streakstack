@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from 'react';
 import { THEME_OPTIONS, type ThemeName } from '@/lib/themes';
+import type { CardVariant } from '@/lib/options';
 import { isValidUsername, normalizeUsernameInput } from '@/lib/username';
 import {
   ArrowRightIcon,
@@ -21,6 +22,11 @@ const DEFAULT_USERNAME = 'leerob';
 const DEFAULT_THEME: ThemeName = 'dark';
 const DEFAULT_LANGS = 5;
 const LANG_CHOICES = [3, 4, 5] as const;
+const VARIANT_CHOICES: Array<{ value: CardVariant; label: string }> = [
+  { value: 'combined', label: 'Combined' },
+  { value: 'streak', label: 'Streak' },
+  { value: 'languages', label: 'Languages' },
+];
 
 type EmbedTab = 'markdown' | 'html';
 
@@ -28,6 +34,7 @@ export default function Playground() {
   const [usernameInput, setUsernameInput] = useState(DEFAULT_USERNAME);
   const [activeUsername, setActiveUsername] = useState(DEFAULT_USERNAME);
   const [themeName, setThemeName] = useState<ThemeName>(DEFAULT_THEME);
+  const [variant, setVariant] = useState<CardVariant>('combined');
   const [langsCount, setLangsCount] = useState<number>(DEFAULT_LANGS);
   const [customAccent, setCustomAccent] = useState<string | null>(null);
   const [origin, setOrigin] = useState('');
@@ -62,6 +69,7 @@ export default function Playground() {
   const params = new URLSearchParams();
   params.set('username', activeUsername);
   params.set('theme', themeName);
+  if (variant !== 'combined') params.set('variant', variant);
   if (langsCount !== DEFAULT_LANGS) params.set('langs_count', String(langsCount));
   if (customAccent) params.set('accent', customAccent.replace('#', ''));
   const apiPath = `/api/widget?${params.toString()}`;
@@ -86,6 +94,13 @@ export default function Playground() {
     origin.startsWith('http://[::1]');
 
   const accentValue = customAccent ?? activeTheme.accent;
+
+  const metaNote =
+    variant === 'streak'
+      ? 'Current, longest, and best-day stats'
+      : variant === 'languages'
+        ? 'Your stack, ranked by code bytes'
+        : 'Streak + languages, always in sync';
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -179,6 +194,25 @@ export default function Playground() {
                 : 'Try leerob, torvalds, or your own public handle.'}
           </p>
         </form>
+
+        <div className="control-group">
+          <div className="control-label" id="variant-label">
+            Card variant
+          </div>
+          <div className="segmented" role="group" aria-labelledby="variant-label">
+            {VARIANT_CHOICES.map((choice) => (
+              <button
+                key={choice.value}
+                type="button"
+                className={choice.value === variant ? 'is-active' : ''}
+                onClick={() => setVariant(choice.value)}
+                aria-pressed={choice.value === variant}
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="control-group">
           <div className="control-label">Theme</div>
@@ -305,7 +339,7 @@ export default function Playground() {
             <div className="readme-meta">
               <span className="readme-meta-note">
                 <CodeIcon width={14} height={14} />
-                Streak + languages, always in sync
+                {metaNote}
               </span>
               <a href={apiPath} target="_blank" rel="noreferrer">
                 Open SVG

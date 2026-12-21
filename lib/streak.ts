@@ -56,10 +56,16 @@ export function computeStreakStats(days: ContributionDay[]): StreakStats {
       totalContributions: 0,
       firstDate: null,
       lastDate: null,
+      activeDays: 0,
+      averagePerDay: 0,
+      bestDay: null,
+      trackedDays: 0,
     };
   }
 
   let totalContributions = 0;
+  let activeDays = 0;
+  let bestDay: { date: string; count: number } | null = null;
   let longestStreak = 0;
   let longestStart: string | null = null;
   let longestEnd: string | null = null;
@@ -69,6 +75,10 @@ export function computeStreakStats(days: ContributionDay[]): StreakStats {
   for (const day of normalized) {
     totalContributions += day.count;
     if (day.count > 0) {
+      activeDays += 1;
+      if (!bestDay || day.count > bestDay.count) {
+        bestDay = { date: day.date, count: day.count };
+      }
       if (runLength === 0) runStart = day.date;
       runLength += 1;
       if (runLength > longestStreak) {
@@ -107,6 +117,10 @@ export function computeStreakStats(days: ContributionDay[]): StreakStats {
     totalContributions,
     firstDate: normalized[0].date,
     lastDate: normalized[total - 1].date,
+    activeDays,
+    averagePerDay: activeDays > 0 ? totalContributions / activeDays : 0,
+    bestDay,
+    trackedDays: total,
   };
 }
 

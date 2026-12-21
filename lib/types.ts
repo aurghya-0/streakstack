@@ -14,6 +14,14 @@ export interface StreakStats {
   totalContributions: number;
   firstDate: string | null;
   lastDate: string | null;
+  /** Days in the tracked window with at least one contribution. */
+  activeDays: number;
+  /** Contributions per active day. */
+  averagePerDay: number;
+  /** Highest single-day contribution count, if any. */
+  bestDay: { date: string; count: number } | null;
+  /** Number of calendar days in the tracked window. */
+  trackedDays: number;
 }
 
 export interface LanguageStat {

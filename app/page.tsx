@@ -42,6 +42,12 @@ const parameters = [
       'dark, github, tokyonight, dracula, radical, gruvbox, nord, or light.',
   },
   {
+    name: 'variant',
+    defaultValue: 'combined',
+    description:
+      'combined for both panels, or streak / languages for a focused card with extra stats.',
+  },
+  {
     name: 'langs_count',
     defaultValue: '5',
     description: 'How many languages to show, from 1 to 5.',
@@ -85,6 +91,7 @@ export default function HomePage() {
         </a>
         <nav className="nav-links" aria-label="Primary">
           <a href="#playground">Playground</a>
+          <a href="/readme">README generator</a>
           <a href="#features">Features</a>
           <a href="#docs">Docs</a>
         </nav>
@@ -142,12 +149,27 @@ export default function HomePage() {
               <h2 className="section-title">Make it yours.</h2>
             </div>
             <p className="section-sub">
-              Type a username, pick a theme, and copy the snippet. The preview
-              is the real SVG endpoint — not a mockup.
+              Type a username, pick a variant and theme, and copy the snippet.
+              The preview is the real SVG endpoint — not a mockup.
             </p>
           </div>
           <Playground />
         </section>
+
+        <aside className="readme-promo shell" aria-label="README generator">
+          <div>
+            <div className="section-kicker">Also included</div>
+            <h2>Want the whole README?</h2>
+            <p>
+              Generate a complete profile README in four styles, with your
+              StreakStack card already embedded.
+            </p>
+          </div>
+          <a className="btn btn-primary" href="/readme">
+            Open README generator
+            <ArrowRightIcon width={17} height={17} />
+          </a>
+        </aside>
 
         <section className="section shell" id="features">
           <div className="section-head">

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="344" viewBox="0 0 860 344" role="img" aria-labelledby="ss-title ss-desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title id="ss-title">Most used languages for @leerob</title>
+  <desc id="ss-desc">Top languages: Rust 82.9%, TypeScript 9.5%, Svelte 2.9%, JavaScript 2.1%, CSS 1.8%.</desc>
+  <defs>
+    <linearGradient id="ss-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1018"/>
+      <stop offset="1" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="ss-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fb923c"/>
+      <stop offset="1" stop-color="#fbbf24"/>
+    </linearGradient>
+    <linearGradient id="ss-sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fb923c" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#fbbf24" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#fb923c" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="ss-glow-a" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fb923c" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#fb923c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ss-glow-b" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fbbf24" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="ss-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1" fill="#e6edf3" fill-opacity="0.065"/>
+    </pattern>
+    <clipPath id="ss-clip">
+      <rect width="860" height="344" rx="20"/>
+    </clipPath>
+  </defs>
+  
+  <g clip-path="url(#ss-clip)">
+    <rect width="860" height="344" fill="url(#ss-bg)"/>
+    <rect width="860" height="344" fill="url(#ss-dots)"/>
+    <circle cx="54" cy="-72" r="300" fill="url(#ss-glow-a)"/>
+    <circle cx="840" cy="374" r="300" fill="url(#ss-glow-b)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="859" height="343" rx="19.5" fill="none" stroke="#242c3a" stroke-width="1"/>
+  <rect x="26" y="0.75" width="808" height="1.5" rx="0.75" fill="url(#ss-sheen)" opacity="0.85"/>
+  
+  
+  <g>
+    <g transform="translate(30 27) scale(0.7)" fill="none" stroke="url(#ss-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="16 18 22 12 16 6"/>
+      <polyline points="8 6 2 12 8 18"/>
+    </g>
+    <text x="54" y="42" font-size="11" font-weight="700" letter-spacing="1.6" fill="#8b949e">MOST USED LANGUAGES</text>
+    
+    <circle cx="176" cy="196" r="84" fill="none" stroke="#21252b" stroke-width="24"/>
+    <g transform="rotate(-90 176 196)"><circle cx="176" cy="196" r="84" fill="none" stroke="#dea584" stroke-width="24" stroke-dasharray="434.96 92.83" stroke-dashoffset="0"/><circle cx="176" cy="196" r="84" fill="none" stroke="#3178c6" stroke-width="24" stroke-dasharray="47.48 480.3" stroke-dashoffset="-437.46"/><circle cx="176" cy="196" r="84" fill="none" stroke="#ff3e00" stroke-width="24" stroke-dasharray="12.84 514.94" stroke-dashoffset="-487.44"/><circle cx="176" cy="196" r="84" fill="none" stroke="#f1e05a" stroke-width="24" stroke-dasharray="8.48 519.31" stroke-dashoffset="-502.79"/><circle cx="176" cy="196" r="84" fill="none" stroke="#786496" stroke-width="24" stroke-dasharray="7.02 520.77" stroke-dashoffset="-513.76"/><circle cx="176" cy="196" r="84" fill="none" stroke="#5f666f" stroke-width="24" stroke-dasharray="2 525.78" stroke-dashoffset="-523.28"/></g>
+    <text x="176" y="192" text-anchor="middle" font-size="31" font-weight="800" letter-spacing="-0.5" fill="url(#ss-accent)">82.9%</text>
+    <text x="176" y="215" text-anchor="middle" font-size="13" font-weight="600" fill="#e6edf3">Rust</text>
+    <text x="176" y="232" text-anchor="middle" font-size="10" fill="#8b949e">of tracked bytes</text>
+
+    <g>
+      <circle cx="335" cy="78" r="4.5" fill="#dea584"/>
+      <text x="349" y="83" font-size="14.5" font-weight="600" fill="#e6edf3">Rust</text>
+      <text x="830" y="83" text-anchor="end" font-size="13.5" font-weight="600" fill="#e6edf3">82.9%</text>
+      <rect x="330" y="93" width="500" height="7" rx="3.5" fill="#21252b"/>
+      <rect x="330" y="93" width="414.43" height="7" rx="3.5" fill="#dea584"/>
+      <circle cx="335" cy="122" r="4.5" fill="#3178c6"/>
+      <text x="349" y="127" font-size="14.5" font-weight="600" fill="#e6edf3">TypeScript</text>
+      <text x="830" y="127" text-anchor="end" font-size="13.5" font-weight="600" fill="#e6edf3">9.5%</text>
+      <rect x="330" y="137" width="500" height="7" rx="3.5" fill="#21252b"/>
+      <rect x="330" y="137" width="47.35" height="7" rx="3.5" fill="#3178c6"/>
+      <circle cx="335" cy="166" r="4.5" fill="#ff3e00"/>
+      <text x="349" y="171" font-size="14.5" font-weight="600" fill="#e6edf3">Svelte</text>
+      <text x="830" y="171" text-anchor="end" font-size="13.5" font-weight="600" fill="#e6edf3">2.9%</text>
+      <rect x="330" y="181" width="500" height="7" rx="3.5" fill="#21252b"/>
+      <rect x="330" y="181" width="14.54" height="7" rx="3.5" fill="#ff3e00"/>
+      <circle cx="335" cy="210" r="4.5" fill="#f1e05a"/>
+      <text x="349" y="215" font-size="14.5" font-weight="600" fill="#e6edf3">JavaScript</text>
+      <text x="830" y="215" text-anchor="end" font-size="13.5" font-weight="600" fill="#e6edf3">2.1%</text>
+      <rect x="330" y="225" width="500" height="7" rx="3.5" fill="#21252b"/>
+      <rect x="330" y="225" width="10.4" height="7" rx="3.5" fill="#f1e05a"/>
+      <circle cx="335" cy="254" r="4.5" fill="#786496"/>
+      <text x="349" y="259" font-size="14.5" font-weight="600" fill="#e6edf3">CSS</text>
+      <text x="830" y="259" text-anchor="end" font-size="13.5" font-weight="600" fill="#e6edf3">1.8%</text>
+      <rect x="330" y="269" width="500" height="7" rx="3.5" fill="#21252b"/>
+      <rect x="330" y="269" width="9.02" height="7" rx="3.5" fill="#786496"/></g>
+
+    <line x1="30" y1="300" x2="830" y2="300" stroke="#242c3a" stroke-width="1"/>
+
+    <text x="30" y="318" font-size="11.5" fill="#8b949e">9 languages · 1.3 MB tracked</text>
+    <text x="830" y="318" text-anchor="end" font-size="11.5" fill="#8b949e">By code bytes across 5 public repos</text>
+  </g>
+</svg>

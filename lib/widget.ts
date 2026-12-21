@@ -2,7 +2,7 @@ import { CACHE_TTLS, cached } from './cache';
 import { toWidgetError, isWidgetError, type WidgetError } from './errors';
 import { fetchContributions, fetchLanguages } from './github';
 import { aggregateLanguages } from './languages';
-import { parseWidgetOptions, type WidgetOptions } from './options';
+import { parseWidgetOptions, type CardVariant, type WidgetOptions } from './options';
 import { renderErrorCard, renderWidget } from './render';
 import { computeStreakStats } from './streak';
 import {
@@ -10,7 +10,7 @@ import {
   resolveTheme,
   type ResolvedTheme,
 } from './themes';
-import type { WidgetData } from './types';
+import type { ContributionDay, WidgetData } from './types';
 
 export interface WidgetResponse {
   body: string;
@@ -26,18 +26,27 @@ const BASE_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
 };
 
-export async function loadWidgetData(username: string): Promise<WidgetData> {
+export async function loadWidgetData(
+  username: string,
+  variant: CardVariant = 'combined',
+): Promise<WidgetData> {
   const key = username.toLowerCase();
   const token = process.env.GITHUB_TOKEN?.trim();
   const languageKey = `${token ? 'graphql' : 'rest'}:${key}`;
+  const needsStreak = variant !== 'languages';
+  const needsLanguages = variant !== 'streak';
 
   const [contributionsResult, languagesResult] = await Promise.allSettled([
-    cached('contributions', key, CACHE_TTLS.contributions, () =>
-      fetchContributions(username),
-    ),
-    cached('languages', languageKey, CACHE_TTLS.languages, () =>
-      fetchLanguages(username),
-    ),
+    needsStreak
+      ? cached('contributions', key, CACHE_TTLS.contributions, () =>
+          fetchContributions(username),
+        )
+      : Promise.resolve<ContributionDay[]>([]),
+    needsLanguages
+      ? cached('languages', languageKey, CACHE_TTLS.languages, () =>
+          fetchLanguages(username),
+        )
+      : Promise.resolve({ repos: [], partial: false }),
   ]);
 
   if (contributionsResult.status === 'rejected') {
@@ -91,7 +100,7 @@ export async function handleWidgetRequest(
   }
 
   try {
-    const data = await loadWidgetData(options.username);
+    const data = await loadWidgetData(options.username, options.variant);
     return {
       body: renderWidget(data, options),
       status: 200,
