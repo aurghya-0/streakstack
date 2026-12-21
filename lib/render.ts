@@ -1,0 +1,382 @@
+import { ensureContrast } from './colors';
+import { formatDateRange, formatNumber } from './date';
+import type { WidgetError } from './errors';
+import {
+  formatPercent,
+  getLanguageColor,
+  truncateLanguageName,
+} from './languages';
+import type { WidgetOptions } from './options';
+import { buildHeatmap } from './streak';
+import type { ResolvedTheme } from './themes';
+import type { LanguageSummary, WidgetData } from './types';
+
+export const WIDGET_WIDTH = 860;
+export const WIDGET_HEIGHT = 344;
+
+const FONT_SANS =
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
+const FONT_MONO =
+  "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
+
+const CARD_RADIUS = 20;
+const LEFT_X = 30;
+const DIVIDER_X = 416;
+const RIGHT_X = 440;
+const RIGHT_WIDTH = 390;
+const RIGHT_EDGE = RIGHT_X + RIGHT_WIDTH;
+
+const HEATMAP_TOP = 156;
+const HEATMAP_WEEKS = 30;
+const HEATMAP_CELL = 8;
+const HEATMAP_PITCH = 11;
+
+const LANG_LIST_TOP = 64;
+const LANG_ROW_HEIGHT = 47;
+const FOOTER_BASELINE = 318;
+
+const DIGIT_WIDTH_EM: Record<string, number> = {
+  '0': 0.62,
+  '1': 0.5,
+  '2': 0.58,
+  '3': 0.58,
+  '4': 0.62,
+  '5': 0.58,
+  '6': 0.6,
+  '7': 0.55,
+  '8': 0.61,
+  '9': 0.6,
+  ',': 0.28,
+};
+
+export function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function estimateNumberWidth(
+  text: string,
+  fontSize: number,
+  letterSpacing = 0,
+): number {
+  let width = 0;
+  for (const char of text) {
+    width += (DIGIT_WIDTH_EM[char] ?? 0.58) * fontSize;
+  }
+  return width + letterSpacing * Math.max(0, text.length - 1);
+}
+
+function buildDefs(
+  theme: ResolvedTheme,
+  width: number,
+  height: number,
+): string {
+  const glowB = round(theme.glowOpacity * 0.72);
+  const dotOpacity = theme.isDark ? 0.065 : 0.045;
+
+  return `
+  <defs>
+    <linearGradient id="ss-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${theme.bgFrom}"/>
+      <stop offset="1" stop-color="${theme.bgTo}"/>
+    </linearGradient>
+    <linearGradient id="ss-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="${theme.accent}"/>
+      <stop offset="1" stop-color="${theme.accent2}"/>
+    </linearGradient>
+    <linearGradient id="ss-sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="${theme.accent}" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="${theme.accent2}" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="${theme.accent}" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="ss-glow-a" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="${theme.accent}" stop-opacity="${theme.glowOpacity}"/>
+      <stop offset="1" stop-color="${theme.accent}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ss-glow-b" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="${theme.accent2}" stop-opacity="${glowB}"/>
+      <stop offset="1" stop-color="${theme.accent2}" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="ss-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1" fill="${theme.text}" fill-opacity="${dotOpacity}"/>
+    </pattern>
+    <clipPath id="ss-clip">
+      <rect width="${width}" height="${height}" rx="${CARD_RADIUS}"/>
+    </clipPath>
+  </defs>`;
+}
+
+function buildBackground(
+  theme: ResolvedTheme,
+  width: number,
+  height: number,
+): string {
+  return `
+  <g clip-path="url(#ss-clip)">
+    <rect width="${width}" height="${height}" fill="url(#ss-bg)"/>
+    <rect width="${width}" height="${height}" fill="url(#ss-dots)"/>
+    <circle cx="54" cy="-72" r="300" fill="url(#ss-glow-a)"/>
+    <circle cx="${width - 20}" cy="${height + 30}" r="300" fill="url(#ss-glow-b)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="${CARD_RADIUS - 0.5}" fill="none" stroke="${theme.border}" stroke-width="1"/>
+  <rect x="26" y="0.75" width="${width - 52}" height="1.5" rx="0.75" fill="url(#ss-sheen)" opacity="0.85"/>`;
+}
+
+function renderFlameIcon(): string {
+  return `<g transform="translate(${LEFT_X} 27) scale(0.7)">
+      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" fill="url(#ss-accent)"/>
+    </g>`;
+}
+
+function renderCodeIcon(): string {
+  return `<g transform="translate(${RIGHT_X} 27) scale(0.7)" fill="none" stroke="url(#ss-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="16 18 22 12 16 6"/>
+      <polyline points="8 6 2 12 8 18"/>
+    </g>`;
+}
+
+function renderStreakPanel(data: WidgetData, theme: ResolvedTheme): string {
+  const { streak } = data;
+  const numberText = formatNumber(streak.currentStreak);
+  const numberWidth = estimateNumberWidth(numberText, 66, -1);
+  const labelX = round(LEFT_X + numberWidth + 13);
+  const currentSubline =
+    streak.currentStreak > 0
+      ? formatDateRange(streak.currentStart, streak.currentEnd)
+      : 'No active streak right now';
+
+  const heat = buildHeatmap(data.days, HEATMAP_WEEKS);
+  const heatCells = heat.cells
+    .map((cell) => {
+      const x = LEFT_X + cell.col * HEATMAP_PITCH;
+      const y = HEATMAP_TOP + cell.row * HEATMAP_PITCH;
+      return `<rect x="${x}" y="${y}" width="${HEATMAP_CELL}" height="${HEATMAP_CELL}" rx="2" fill="${theme.heat[cell.level]}"/>`;
+    })
+    .join('');
+
+  const longestValue = `${formatNumber(streak.longestStreak)} ${
+    streak.longestStreak === 1 ? 'day' : 'days'
+  }`;
+  const longestSubline =
+    streak.longestStreak > 0
+      ? formatDateRange(streak.longestStart, streak.longestEnd)
+      : 'No contributions yet';
+
+  return `
+  <g>
+    ${renderFlameIcon()}
+    <text x="54" y="42" font-size="11" font-weight="700" letter-spacing="1.6" fill="${theme.muted}">CODING STREAK</text>
+
+    <text x="${LEFT_X}" y="111" font-size="66" font-weight="800" letter-spacing="-1" fill="url(#ss-accent)">${escapeXml(numberText)}</text>
+    <text x="${labelX}" y="109" font-size="16.5" font-weight="600" fill="${theme.text}">day streak</text>
+    <text x="${LEFT_X}" y="135" font-size="12.5" fill="${theme.muted}">${escapeXml(currentSubline)}</text>
+
+    <g>${heatCells}</g>
+
+    <line x1="${LEFT_X}" y1="250" x2="394" y2="250" stroke="${theme.border}" stroke-width="1"/>
+
+    <text x="${LEFT_X}" y="271" font-size="10" font-weight="700" letter-spacing="1.2" fill="${theme.muted}">LONGEST STREAK</text>
+    <text x="${LEFT_X}" y="293" font-size="18" font-weight="700" fill="${theme.text}">${escapeXml(longestValue)}</text>
+    <text x="${LEFT_X}" y="310" font-size="11" fill="${theme.muted}">${escapeXml(longestSubline)}</text>
+
+    <text x="216" y="271" font-size="10" font-weight="700" letter-spacing="1.2" fill="${theme.muted}">TOTAL CONTRIBUTIONS</text>
+    <text x="216" y="293" font-size="18" font-weight="700" fill="${theme.text}">${escapeXml(formatNumber(streak.totalContributions))}</text>
+    <text x="216" y="310" font-size="11" fill="${theme.muted}">in the last year</text>
+  </g>`;
+}
+
+function footerText(summary: LanguageSummary): string {
+  const count = summary.reposScanned;
+  if (count <= 0) return 'By code bytes across public repositories';
+  const noun = count === 1 ? 'public repo' : 'public repos';
+  if (summary.partial) return `Sampled from ${count} recent ${noun}`;
+  return `By code bytes across ${count} ${noun}`;
+}
+
+function renderLanguagesPanel(
+  summary: LanguageSummary,
+  langsCount: number,
+  theme: ResolvedTheme,
+): string {
+  const visible = summary.languages.slice(0, langsCount);
+  let content = '';
+
+  if (visible.length === 0) {
+    content = `
+    <rect x="${RIGHT_X}" y="72" width="${RIGHT_WIDTH}" height="180" rx="16" fill="${theme.heat[0]}" fill-opacity="0.55" stroke="${theme.border}" stroke-dasharray="5 6"/>
+    <text x="${RIGHT_X + RIGHT_WIDTH / 2}" y="154" text-anchor="middle" font-size="14" font-weight="600" fill="${theme.text}">No public language data yet</text>
+    <text x="${RIGHT_X + RIGHT_WIDTH / 2}" y="176" text-anchor="middle" font-size="12" fill="${theme.muted}">Push some code to a public repo and check back soon.</text>`;
+  } else {
+    const rows = visible
+      .map((language, index) => {
+        const top = LANG_LIST_TOP + index * LANG_ROW_HEIGHT;
+        const rawColor = language.color ?? getLanguageColor(language.name);
+        const color = ensureContrast(rawColor, theme.bgTo, 3);
+        const name = escapeXml(truncateLanguageName(language.name));
+        const percent = escapeXml(formatPercent(language.percent));
+        const barWidth = round(
+          Math.max(4, Math.min(RIGHT_WIDTH, (RIGHT_WIDTH * language.percent) / 100)),
+        );
+        const barRadius = Math.min(3.5, barWidth / 2);
+
+        return `
+      <circle cx="${RIGHT_X + 6}" cy="${top + 12}" r="4.5" fill="${color}"/>
+      <text x="${RIGHT_X + 20}" y="${top + 17}" font-size="14.5" font-weight="600" fill="${theme.text}">${name}</text>
+      <text x="${RIGHT_EDGE}" y="${top + 17}" text-anchor="end" font-size="13.5" font-weight="600" fill="${theme.text}">${percent}</text>
+      <rect x="${RIGHT_X}" y="${top + 26}" width="${RIGHT_WIDTH}" height="7" rx="3.5" fill="${theme.heat[0]}"/>
+      <rect x="${RIGHT_X}" y="${top + 26}" width="${barWidth}" height="7" rx="${barRadius}" fill="${color}"/>`;
+      })
+      .join('');
+
+    content = `
+    <g>${rows}
+    </g>
+    <circle cx="${RIGHT_X + 4}" cy="${FOOTER_BASELINE - 3.5}" r="2.5" fill="url(#ss-accent)"/>
+    <text x="${RIGHT_X + 12}" y="${FOOTER_BASELINE}" font-size="11.5" fill="${theme.muted}">${escapeXml(footerText(summary))}</text>`;
+  }
+
+  return `
+  <g>
+    ${renderCodeIcon()}
+    <text x="464" y="42" font-size="11" font-weight="700" letter-spacing="1.6" fill="${theme.muted}">MOST USED LANGUAGES</text>
+    ${content}
+  </g>`;
+}
+
+function buildDescription(data: WidgetData, langsCount: number): string {
+  const { streak, languages } = data;
+  const parts: string[] = [];
+  const current = streak.currentStreak;
+  const currentRange =
+    current > 0
+      ? ` (${formatDateRange(streak.currentStart, streak.currentEnd)})`
+      : '';
+  parts.push(
+    `Current streak: ${current} ${current === 1 ? 'day' : 'days'}${currentRange}.`,
+  );
+  parts.push(
+    `Longest streak: ${streak.longestStreak} ${
+      streak.longestStreak === 1 ? 'day' : 'days'
+    }.`,
+  );
+  parts.push(
+    `${formatNumber(streak.totalContributions)} contributions in the last year.`,
+  );
+
+  const top = languages.languages.slice(0, langsCount);
+  if (top.length > 0) {
+    parts.push(
+      `Top languages: ${top
+        .map((language) => `${language.name} ${formatPercent(language.percent)}`)
+        .join(', ')}.`,
+    );
+  } else {
+    parts.push('No public language data yet.');
+  }
+
+  return parts.join(' ');
+}
+
+export function renderWidget(data: WidgetData, options: WidgetOptions): string {
+  const { theme } = options;
+  const title = `Coding streak and most used languages for @${data.username}`;
+  const description = buildDescription(data, options.langsCount);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDGET_WIDTH}" height="${WIDGET_HEIGHT}" viewBox="0 0 ${WIDGET_WIDTH} ${WIDGET_HEIGHT}" role="img" aria-labelledby="ss-title ss-desc" font-family="${FONT_SANS}">
+  <title id="ss-title">${escapeXml(title)}</title>
+  <desc id="ss-desc">${escapeXml(description)}</desc>${buildDefs(theme, WIDGET_WIDTH, WIDGET_HEIGHT)}
+  ${buildBackground(theme, WIDGET_WIDTH, WIDGET_HEIGHT)}
+  <line x1="${DIVIDER_X}" y1="32" x2="${DIVIDER_X}" y2="${WIDGET_HEIGHT - 32}" stroke="${theme.border}" stroke-width="1"/>
+  ${renderStreakPanel(data, theme)}
+  ${renderLanguagesPanel(data.languages, options.langsCount, theme)}
+</svg>`;
+}
+
+function wrapText(text: string, maxChars: number): string[] {
+  const words = text.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  const lines: string[] = [];
+  let line = '';
+
+  const pushLine = () => {
+    if (line) lines.push(line);
+    line = '';
+  };
+
+  for (const word of words) {
+    if (word.length > maxChars) {
+      pushLine();
+      let rest = word;
+      while (rest.length > maxChars) {
+        lines.push(rest.slice(0, maxChars));
+        rest = rest.slice(maxChars);
+      }
+      line = rest;
+      continue;
+    }
+    const candidate = line ? `${line} ${word}` : word;
+    if (candidate.length > maxChars) {
+      pushLine();
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  pushLine();
+
+  return lines.length > 0 ? lines : [''];
+}
+
+export function renderErrorCard(error: WidgetError, theme: ResolvedTheme): string {
+  const width = WIDGET_WIDTH;
+  const lines = wrapText(error.message, 92).slice(0, 3);
+  const height = Math.max(150, 132 + (lines.length - 1) * 20);
+  const detailLines = lines
+    .map(
+      (line, index) =>
+        `<text x="102" y="${98 + index * 20}" font-size="13.5" fill="${theme.muted}">${escapeXml(line)}</text>`,
+    )
+    .join('\n    ');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="ss-err-title ss-err-desc" font-family="${FONT_SANS}">
+  <title id="ss-err-title">StreakStack error: ${escapeXml(error.message)}</title>
+  <desc id="ss-err-desc">The widget could not be generated.</desc>${buildDefs(theme, width, height)}
+  ${buildBackground(theme, width, height)}
+  <circle cx="62" cy="72" r="23" fill="${theme.accent}" fill-opacity="0.14" stroke="${theme.accent}" stroke-opacity="0.45" stroke-width="1"/>
+  <line x1="62" y1="61" x2="62" y2="74" stroke="${theme.accent}" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="62" cy="82" r="1.9" fill="${theme.accent}"/>
+  <text x="102" y="44" font-size="10" font-weight="700" letter-spacing="1.6" fill="url(#ss-accent)">STREAKSTACK</text>
+  <text x="102" y="73" font-size="20" font-weight="700" fill="${theme.text}">${escapeXml(errorTitle(error))}</text>
+  <g>
+    ${detailLines}
+  </g>
+  <text x="${width - 30}" y="${height - 22}" text-anchor="end" font-family="${FONT_MONO}" font-size="44" font-weight="700" fill="${theme.accent}" fill-opacity="0.09">&lt;/&gt;</text>
+</svg>`;
+}
+
+function errorTitle(error: WidgetError): string {
+  switch (error.code) {
+    case 'missing-username':
+      return 'Add a GitHub username';
+    case 'invalid-username':
+      return 'That username does not look right';
+    case 'invalid-option':
+      return 'Invalid widget option';
+    case 'user-not-found':
+      return 'GitHub user not found';
+    case 'rate-limited':
+      return 'GitHub rate limit reached';
+    case 'upstream-error':
+      return 'GitHub did not respond as expected';
+    case 'internal-error':
+    default:
+      return 'Something went wrong';
+  }
+}
